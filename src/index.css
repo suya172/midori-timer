@@ -1,0 +1,171 @@
+/* 全体ベース設定: 近純黒 #010101 とモバイル操作最適化 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background-color: #010101;
+  color: #e8f8ff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* フルブリード・ルートコンテナ（セーフエリアで黒帯を作らず全面を描画） */
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background-color: #010101;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Base Canvas: Nearest-Neighbor 拡大を強制 */
+.pixel-canvas {
+  display: block;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Glow Canvas: 加算合成オーバーレイ */
+.glow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+@supports (mix-blend-mode: plus-lighter) {
+  .glow-canvas {
+    mix-blend-mode: plus-lighter;
+  }
+}
+
+/* モーダル内のスクロール領域（背面への誤スクロール防止） */
+.modal-scroll {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.modal-scroll::-webkit-scrollbar-track {
+  background: rgba(16, 16, 48, 0.4);
+}
+
+.modal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(102, 178, 255, 0.45);
+}
+
+/* 階段状ピクセル角丸（border-radius 不使用・論理3px刻み直交ポリゴン） */
+.pixel-step-2 {
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    calc(100% - 3px) 3px,
+    calc(100% - 3px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    3px calc(100% - 3px),
+    3px calc(100% - 6px),
+    0 calc(100% - 6px),
+    0 6px,
+    3px 6px,
+    3px 3px,
+    6px 3px
+  );
+}
+
+.pixel-step-1 {
+  clip-path: polygon(
+    3px 0,
+    calc(100% - 3px) 0,
+    calc(100% - 3px) 3px,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 3px) 100%,
+    3px 100%,
+    3px calc(100% - 3px),
+    0 calc(100% - 3px),
+    0 3px,
+    3px 3px
+  );
+}
+
+/* 粗いドット枠 × 細身・高解像度テキストのハイブリッド設計 */
+.console-text {
+  font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', -apple-system, sans-serif;
+  font-weight: 300;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 rgba(0, 20, 60, 0.6);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ニキシー管風デジタルカウンタ専用等幅フォント */
+.console-nixie-font {
+  font-family: 'Share Tech Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 白ピクセル強調枠用・柔らかいシアン外側グロー */
+.console-section-glow {
+  filter: drop-shadow(0 0 4px rgba(102, 210, 255, 0.58));
+}
+
+/* 物理スイッチ押下感 */
+.pixel-btn {
+  transition: none;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(0.92);
+}
+
+/* 右から左へ流れ続ける無限横スクロールティッカー */
+@keyframes console-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.console-marquee-track {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: console-marquee 16s linear infinite;
+}

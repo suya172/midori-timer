@@ -1,0 +1,11 @@
+{
+  "name": "Midori Timer (Alpha)",
+  "short_name": "Midori",
+  "description": "作業の集中時間に応じて惑星を緑化するLo-fiポモドーロタイマー",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#010101",
+  "theme_color": "#010101"
+}
