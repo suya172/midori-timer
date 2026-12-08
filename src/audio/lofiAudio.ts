@@ -4,6 +4,7 @@ export class LofiAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private ambientGain: GainNode | null = null;
+  private idleNoiseGain: GainNode | null = null;
   private reverbNode: ConvolverNode | null = null;
   private reverbSend: GainNode | null = null;
   private ambientStarted = false;
@@ -70,12 +71,22 @@ export class LofiAudioEngine {
   }
 
   private updateAmbientState(): void {
-    if (!this.ctx || !this.ambientGain) return;
+    if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const target = this.ambientEnabled && this.isRunning ? 1.0 : 0.0;
-    this.ambientGain.gain.cancelScheduledValues(now);
-    this.ambientGain.gain.setValueAtTime(this.ambientGain.gain.value, now);
-    this.ambientGain.gain.linearRampToValueAtTime(target, now + 0.8);
+
+    if (this.ambientGain) {
+      const ambientTarget = this.ambientEnabled && this.isRunning ? 1.0 : 0.0;
+      this.ambientGain.gain.cancelScheduledValues(now);
+      this.ambientGain.gain.setValueAtTime(this.ambientGain.gain.value, now);
+      this.ambientGain.gain.linearRampToValueAtTime(ambientTarget, now + 0.8);
+    }
+
+    if (this.idleNoiseGain) {
+      const idleNoiseTarget = this.ambientEnabled && !this.isRunning ? 0.018 : 0.0;
+      this.idleNoiseGain.gain.cancelScheduledValues(now);
+      this.idleNoiseGain.gain.setValueAtTime(this.idleNoiseGain.gain.value, now);
+      this.idleNoiseGain.gain.linearRampToValueAtTime(idleNoiseTarget, now + 0.8);
+    }
   }
 
   /**
@@ -149,6 +160,26 @@ export class LofiAudioEngine {
     crackleFilter.connect(crackleGain);
     crackleGain.connect(ambientGain);
     crackleSource.start();
+
+    // 4. タイマー非動作中用の静かなホワイトノイズ（高域を丸めた微弱な空間ノイズ）
+    const whiteBuffer = this.createWhiteNoiseBuffer(ctx, 4.0);
+    const whiteSource = ctx.createBufferSource();
+    whiteSource.buffer = whiteBuffer;
+    whiteSource.loop = true;
+
+    const whiteFilter = ctx.createBiquadFilter();
+    whiteFilter.type = 'lowpass';
+    whiteFilter.frequency.value = 1400;
+    whiteFilter.Q.value = 0.5;
+
+    const idleNoiseGain = ctx.createGain();
+    idleNoiseGain.gain.value = 0;
+
+    whiteSource.connect(whiteFilter);
+    whiteFilter.connect(idleNoiseGain);
+    idleNoiseGain.connect(destination);
+    whiteSource.start();
+    this.idleNoiseGain = idleNoiseGain;
   }
 
   /**
@@ -369,6 +400,18 @@ export class LofiAudioEngine {
       fundamental.stop(start + 2.15);
       overtone.stop(start + 0.4);
     });
+  }
+
+  private createWhiteNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * durationSec);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
   }
 
   private createPinkNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {

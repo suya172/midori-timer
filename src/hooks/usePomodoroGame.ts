@@ -84,6 +84,19 @@ export function usePomodoroGame(onOpenMenu?: () => void) {
     savePersistedState(state);
   }, [planet, discoveredPlanets, totalFocusSeconds, settings]);
 
+  // 初回ユーザー操作時に AudioContext を即座にアンロック（非動作中ホワイトノイズ開始のため）
+  useEffect(() => {
+    const handleFirstGesture = () => {
+      audioRef.current?.unlock();
+    };
+    window.addEventListener('pointerdown', handleFirstGesture, { once: true, capture: true });
+    window.addEventListener('keydown', handleFirstGesture, { once: true, capture: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture, { capture: true });
+      window.removeEventListener('keydown', handleFirstGesture, { capture: true });
+    };
+  }, []);
+
   // 音量・環境音・稼働状態の同期
   useEffect(() => {
     const audio = audioRef.current;
